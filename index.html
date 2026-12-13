@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b8a6b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nila Clinic">
+<title>Nila Integrated Hospital</title>
+<style>
+html,body{margin:0;height:100%;background:#f4f6fb;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#frame{position:fixed;left:0;right:0;bottom:0;top:0;width:100%;height:100%;border:0}
+body.bar #frame{top:52px;height:calc(100% - 52px)}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#334;text-align:center;padding:20px}
+#msg b{color:#1b8a6b;font-size:17px}
+.spin{width:38px;height:38px;border:4px solid #dfe6ee;border-top-color:#1b8a6b;border-radius:50%;animation:s .9s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+#inst{display:none;position:fixed;top:0;left:0;right:0;height:52px;box-sizing:border-box;padding:8px 10px 8px 14px;background:#1b8a6b;color:#fff;align-items:center;gap:10px;z-index:5;font-size:14px}
+body.bar #inst{display:flex}
+#inst img{width:30px;height:30px;border-radius:8px;background:#fff}
+#inst span{flex:1;line-height:1.2}
+#inst button{border:0;border-radius:18px;padding:8px 14px;font:600 14px system-ui;cursor:pointer}
+#instGo{background:#fff;color:#1b8a6b}
+#instX{background:transparent;color:#fff;font-size:20px;padding:4px 8px}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="inst"><img src="icon-192.png" alt=""><span id="instTxt">Install the Nila Clinic app on this phone</span><button id="instGo" type="button">Install</button><button id="instX" type="button" aria-label="Close">×</button></div>
+<div id="msg"><div class="spin"></div><b>Opening Nila Integrated Hospital…</b><span>Please wait. The first open can take 10–20 seconds.</span></div>
+<script>
+(function () {
+  var u = (typeof APPS_SCRIPT_URL === 'string' ? APPS_SCRIPT_URL : '').trim();
+  var msg = document.getElementById('msg');
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) {
+    msg.innerHTML = 'Open <b>config.js</b> and paste your Apps Script web app link (ending with /exec).';
+    return;
+  }
+  if (typeof CLINIC_NAME === 'string') document.title = CLINIC_NAME + ' – Nila Integrated Hospital';
+  var f = document.createElement('iframe');
+  f.id = 'frame'; f.src = u + ''; f.allow = 'clipboard-write'; f.title = 'Nila Integrated Hospital';
+  f.onload = function () { msg.style.display = 'none'; };
+  document.body.appendChild(f);
+
+  /* ---- install on phone ---- */
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var seen = function () { try { return localStorage.getItem('nilaInstallHide') === '1'; } catch (e) { return false; } };
+  var hide = function () { document.body.classList.remove('bar'); try { localStorage.setItem('nilaInstallHide', '1'); } catch (e) {} };
+  document.getElementById('instX').onclick = hide;
+  var promptEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); promptEvt = e;
+    if (!standalone && !seen()) document.body.classList.add('bar');
+  });
+  document.getElementById('instGo').onclick = function () {
+    if (promptEvt) { promptEvt.prompt(); promptEvt.userChoice.then(function () { promptEvt = null; hide(); }); }
+    else hide();
+  };
+  window.addEventListener('appinstalled', hide);
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  if (ios && !standalone && !seen()) {
+    document.getElementById('instTxt').innerHTML = 'Install: tap <b>Share</b> ⬆ then <b>Add to Home Screen</b>';
+    document.getElementById('instGo').style.display = 'none';
+    document.body.classList.add('bar');
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
