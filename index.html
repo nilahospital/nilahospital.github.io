@@ -41,6 +41,9 @@ body.bar #inst{display:flex}
   }
   if (typeof CLINIC_NAME === 'string') document.title = CLINIC_NAME + ' – Nila Integrated Hospital';
   var f = document.createElement('iframe');
+  /* open Google without the phone's Google sign-in: avoids Google's "unable to open the file" error on phones signed in to several Google accounts (the clinic uses its own PIN login) */
+  try { f.credentialless = true; } catch (e) {}
+  f.setAttribute('credentialless', '');
   f.id = 'frame'; f.src = u + ''; f.allow = 'clipboard-write'; f.title = 'Nila Integrated Hospital';
   f.onload = function () { msg.style.display = 'none'; };
   document.body.appendChild(f);
